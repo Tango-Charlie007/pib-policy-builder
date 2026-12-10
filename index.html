@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>PIB Policy Builder</title>
+<meta name="claude:search" content="Dynamic incentive policy builder. Load a payroll sheet, pick department, section and designations with dependent dropdowns, create several designation groups each with its own KPI and project indicators, and slab formulas are generated automatically. Customisable A4 layout with fit-to-one-page, print or PDF export, and saved editable policies. Also called a PIB or KPI policy generator.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style id="pgst"></style>
+<style>
+:root{--bg:#f4f5f7;--card:#fff;--fg:#1c1f26;--mut:#6a7180;--line:#d9dde4;--acc:#0f6b5c;--accfg:#fff;--warn:#b4531a;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#14161b;--card:#1d2027;--fg:#e8eaee;--mut:#9aa1af;--line:#2f3440;--acc:#3cc2a8;--accfg:#06241e;--warn:#f0a070;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#14161b;--card:#1d2027;--fg:#e8eaee;--mut:#9aa1af;--line:#2f3440;--acc:#3cc2a8;--accfg:#06241e;--warn:#f0a070;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.top{padding:10px 16px;border-bottom:1px solid var(--line);background:var(--card);display:flex;gap:12px;align-items:center;flex-wrap:wrap}.top h1{font-size:16px;margin:0}
+.wrap{display:grid;grid-template-columns:minmax(340px,450px) minmax(0,1fr);gap:12px;padding:12px;align-items:start}
+@media(max-width:900px){.wrap{grid-template-columns:1fr}}
+.ed{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px;position:sticky;top:8px;max-height:calc(100vh - 16px);overflow:auto}
+@media(max-width:900px){.ed{position:static;max-height:none}}
+.tabs{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:10px}
+button,select,input,textarea{font:inherit;color:inherit}
+.tabs button{border:1px solid var(--line);background:transparent;border-radius:16px;padding:4px 10px;cursor:pointer}.tabs button.on{background:var(--acc);color:var(--accfg);border-color:var(--acc)}
+.btn{border:1px solid var(--line);background:transparent;border-radius:6px;padding:4px 9px;cursor:pointer}.btn.p{background:var(--acc);color:var(--accfg);border-color:var(--acc)}.btn.d{color:var(--warn)}
+label{display:block;font-size:12px;color:var(--mut);margin:8px 0 2px}
+input,select,textarea{width:100%;background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:6px 8px}
+input[type=range]{padding:0}input[type=color]{padding:1px;height:30px}textarea{min-height:70px;resize:vertical}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:8px}.g4{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.card{border:1px solid var(--line);border-radius:8px;padding:8px 10px;margin:8px 0}.card.gc{border-left:4px solid var(--acc)}
+.row{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:6px 0}
+.chip{border:1px solid var(--line);border-radius:14px;padding:2px 10px;cursor:pointer;font-size:12px}.chip.on{background:var(--acc);color:var(--accfg);border-color:var(--acc)}
+.mut{color:var(--mut);font-size:12px}.warn{color:var(--warn);font-size:12px}
+.chk{display:flex;gap:8px;align-items:center;margin:3px 0;color:inherit;font-size:14px}.chk input{width:auto}
+.dl{max-height:170px;overflow:auto;border:1px solid var(--line);border-radius:6px;padding:4px 8px}
+.pcol{min-width:0}.bar{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 12px;margin-bottom:10px;display:flex;gap:14px;flex-wrap:wrap;align-items:center}
+.bar select{width:auto}.bar #chk{flex-basis:100%}.bar ul{margin:0 0 0 18px;padding:0}
+#scroll{overflow:auto;border-radius:6px}#vzbox{margin:0 auto}#vz{transform-origin:0 0}
+#paper{position:relative;background:#fff;color:#111;font-size:var(--fs);box-shadow:0 2px 10px rgba(0,0,0,.15);overflow:hidden}
+#paper h2{margin:2px 0;text-align:center;font-size:1.5em}#paper h3{margin:12px 0 4px;font-size:1.1em;background:#eef3f2;padding:3px 8px;border-left:4px solid var(--acc2);break-after:avoid}
+#paper h4{margin:8px 0 4px;color:var(--acc2);font-size:1em;break-after:avoid}
+#paper table{border-collapse:collapse;width:100%;font-size:var(--tfs)}#paper td,#paper th{padding:var(--pad) 6px;border:var(--bd);text-align:left;vertical-align:top}#paper th{background:#f2f2f2}
+.b-solid{--bd:1px solid #777}.b-light{--bd:1px solid #ccc}.b-none{--bd:0}.b-h td,.b-h th{border:0!important;border-bottom:1px solid #bbb!important}
+.zb .ib tr:nth-child(even) td{background:#f6f6f6}
+.ph{display:flex;justify-content:space-between;font-weight:600}.pt{text-align:center;font-weight:600;margin:4px 0 6px}
+.grid{display:grid;gap:8px;width:var(--tw)}.ib{break-inside:avoid;border:var(--bd)}.ib td:first-child,.ib th:first-child{width:var(--rw)}
+.ih{background:var(--acc2);color:#fff;padding:3px 6px;font-weight:600}.note{font-size:.9em;color:#555;padding:2px 6px}
+.tot{margin:6px 0;font-weight:600}.sg{display:flex;justify-content:space-around;margin-top:30px;text-align:center;gap:10px;break-inside:avoid}.sg div{border-top:1px solid #333;padding-top:3px;min-width:110px}
+#paper ul{margin:2px 0 2px 18px;padding:0}.pre{white-space:pre-wrap}.ft{margin-top:12px;display:flex;justify-content:space-between;color:#555;font-size:.9em}
+.wm{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:90pt;font-weight:700;color:rgba(0,0,0,.07);transform:rotate(-30deg);pointer-events:none;z-index:2}
+#pin{transform-origin:0 0}
+@media print{body{background:#fff}.top,.ed,.bar{display:none!important}.wrap{display:block;padding:0}#scroll{overflow:visible}#vz{transform:none!important}#vzbox{width:auto!important;height:auto!important}
+#paper{width:auto!important;height:auto!important;min-height:0!important;padding:0!important;box-shadow:none;background:none!important;overflow:visible}.wm{position:fixed}}
+</style></head><body>
+<div class="top"><h1>PIB Policy Builder</h1><span class="mut" id="stat"></span><button class="btn p" onclick="window.print()">Print / Save PDF</button><span class="mut">In the print dialog choose “Save as PDF”. Only the policy sheet prints.</span></div>
+<div class="wrap"><div class="ed" id="ed"></div><div class="pcol"><div class="bar" id="bar"></div><div id="scroll"><div id="vzbox"><div id="vz"><div id="paper"><div class="wm" id="wm"></div><div id="pbox"><div id="pin"></div></div></div></div></div></div></div></div>
+<script>
+const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const num=v=>{const n=parseFloat(v);return isNaN(n)?0:n},t=n=>String(Math.round(n*1e4)/1e4),uniq=a=>[...new Set(a)];
+const ld=k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},sv=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+const FAM=['Arial,Helvetica','"Times New Roman",Times','"Segoe UI",Calibri','Verdana,Geneva','"Courier New",monospace'].map(f=>f+',"Nirmala UI","Noto Sans Bengali",sans-serif');
+const PAPER={A4:[210,297],A3:[297,420],Letter:[215.9,279.4],Legal:[215.9,355.6]};
+const newInd=st=>({stage:st,name:'',type:'slab',unit:'%',suf:'',dir:'hi',best:100,worst:80,pB:30,pW:10,okL:'Pass',failL:'Fail',note:'',test:''});
+const newGroup=()=>({id:'g'+Math.random().toString(36).slice(2,8),name:'',desigs:[],ind:[],cols:'',minPoint:'',open:true});
+const blank=()=>({id:'p'+Date.now(),title:'',period:'Weekly',year:'2026',docNo:'',effective:'',updated:'',prep:'Industrial Engineering Department',scope:'Department',dept:'',sec:'',flt:[],groups:[newGroup()],
+ minPoint:50,attDays:3,seniorPct:50,otherPct:100,debit:[{n:'7S / Gemba score',d:'20%'},{n:'Internal audit score',d:'As per audit finding'}],extra:'',remarks:'',
+ sign:'Mr. Nazmul | Sr. DGM IE\nMr. Uzzal | AD Production\nMd. Tofazzal Hossain | Director Operation',
+ st:{paper:'A4',orient:'portrait',margin:10,fs:10,tfs:9,fam:0,pad:3,cols:2,tw:100,rw:62,acc:'#0f6b5c',zebra:false,bd:'solid',fit:false,vz:0,hdr:true,ftr:true,pg:true,wm:'',co:'Snowtex Outerwear & Sportswear Ltd',sDes:true,sDebit:true,sRules:true,sSign:true}});
+const fromSaved=p=>{const b=blank();const o=Object.assign(b,p);o.st=Object.assign(b.st,p.st||{});return o};
+const SEED=`Production>Sewing>Asst. Director (Production);Line Chief;GM;Sr. Sew. M/C Operator
+Production>Finishing>DGM;Asst. Manager
+Production>Technical>Technologist;Sr. Technologist;Sr. Manager;Asst. Manager;Sr. Sew. M/C Operator
+Production>Machine Maintenance>Incharge;Manager
+Production>Machine Maintenance (E & E)>Incharge;Technician
+Production>Folder & Mold>Sr. Lathe Technician
+Production>Floater Sewing>Sr. Sew. M/C Operator
+Administration>Medical Center>Medical Officer
+Administration>Security & Checker>Supervisor;Security Guard;Incharge
+Administration>Dinning & Kitchen>Sr. Incharge;Supervisor;Canteen Boy
+Administration>Gardening>Supervisor;Sr. Executive
+Administration>General Admin>Plumber
+Human Resources>Labor Management>Asst. Manager
+Human Resources>Human Resources>Executive
+Quality Control & Assurance>Fabric & Trims>Incharge
+Quality Control & Assurance>Total Quality Assurance>Deputy Manager;Asst. Manager
+Quality Control & Assurance>Quality Control>Incharge;Asst. Manager;GM;Supervisor;Sr. Manager
+Logistic>FG Dispatch>Manager
+Central Engineering>Electrical>Sr. Incharge;Asst. Supervisor;Incharge;Sr. Technician;Technician;Asst. Incharge;Supervisor
+Central Engineering>Mechanical>Sr. Technician;Executive
+Quilting>Quilting>Incharge;Deputy Manager
+Industrial Engineering>Process Break Down & Analysis>Deputy Manager
+Industrial Engineering>Industrial Engineering>AGM
+Operation Management>Protocol>Protocol Officer;Protocol Staff
+Printing>Printing>AGM
+Planning>Planning>AGM
+Merchandising>Merchandising>Sr. Manager`;
+function seed(){const rows=[];SEED.split('\n').forEach(l=>{const[d,s,g]=l.split('>');g.split(';').forEach(x=>rows.push({Department:d,Section:s,Designation:x}))});return{cols:['Department','Section','Designation'],rows,seed:true}}
+function guess(c){const f=(re,ex)=>c.find(x=>ex.test(x))||c.find(x=>re.test(x))||'';return{d:f(/depart/i,/^department$/i),s:f(/section/i,/^section$/i),g:f(/desig/i,/^designation$/i)}}
+let S=ld('pib2_draft')?fromSaved(ld('pib2_draft')):blank(),tab=0,raw=ld('pib2_raw')||seed(),map=ld('pib2_map')||guess(raw.cols),WB=null;
+const gv=(r,c)=>String(r[c]==null?'':r[c]).trim();
+const rowsF=()=>{let R=raw.rows;S.flt.forEach(f=>{if(f.col&&f.vals.length)R=R.filter(r=>f.vals.includes(gv(r,f.col)))});return R};
+const depts=()=>uniq(raw.rows.map(r=>gv(r,map.d)).filter(Boolean)).sort();
+const secs=()=>uniq(raw.rows.filter(r=>gv(r,map.d)===S.dept).map(r=>gv(r,map.s)).filter(Boolean)).sort();
+function pool(){const m={};rowsF().filter(r=>gv(r,map.d)===S.dept&&(S.scope==='Department'||!S.sec||gv(r,map.s)===S.sec)).forEach(r=>{const g=gv(r,map.g);if(g)m[g]=(m[g]||0)+1});return m}
+const prune=()=>{const P=pool();S.groups.forEach(g=>g.desigs=g.desigs.filter(d=>d in P))};
+function parse(tx){const d=tx.includes('\t')?'\t':',',R=[];let r=[],c='',q=false;for(let i=0;i<tx.length;i++){const ch=tx[i];if(q){if(ch==='"'){if(tx[i+1]==='"'){c+='"';i++}else q=false}else c+=ch}else if(ch==='"')q=true;else if(ch===d){r.push(c);c=''}else if(ch==='\n'||ch==='\r'){if(ch==='\r'&&tx[i+1]==='\n')i++;r.push(c);c='';R.push(r);r=[]}else c+=ch}if(c||r.length){r.push(c);R.push(r)}return R}
+function fromTable(T){const h=T[0].map((x,i)=>String(x).replace(/\s+/g,' ').trim()||'Col'+(i+1));return{cols:h,rows:T.slice(1).filter(r=>r.some(x=>String(x).trim())).map(r=>{const o={};h.forEach((k,i)=>o[k]=r[i]==null?'':r[i]);return o})}}
+function setData(d){raw=d;map=guess(d.cols);S.flt=[];S.dept='';S.sec='';prune();sv('pib2_map',map);if(d.seed)try{localStorage.removeItem('pib2_raw')}catch(e){}else sv('pib2_raw',raw)}
+/* slab maths */
+function slab(i){const b=num(i.best),w=num(i.worst),pb=num(i.pB),pw=num(i.pW),u=i.unit,hi=i.dir==='hi';
+ if(b===w)return{err:'Best and worst values must differ'};if(pb<=pw)return{err:'Best points must be higher than worst points'};
+ if(hi&&b<w||!hi&&b>w)return{err:hi?'Higher is better: best value must be above worst value':'Lower is better: best value must be below worst value'};
+ const V=x=>t(x)+(u==='%'?'%':i.suf?' '+i.suf:''),k=(pb-pw)/(Math.abs(b-w)/(u==='%'?100:1)),pre=pw?t(pw)+'+':'';
+ const f=hi?`${pre}((Range-${V(w)})*${t(k)})`:`${pre}((${V(w)}-Range)*${t(k)})`;
+ const rows=hi?[['≥ '+V(b),pb],['> '+V(w)+' to < '+V(b),f],[V(w),pw],['< '+V(w),0]]:[['≤ '+V(b),pb],['> '+V(b)+' to < '+V(w),f],[V(w),pw],['> '+V(w),0]];
+ const pts=x=>hi?(x>=b?pb:x<w?0:pw+(x-w)/(b-w)*(pb-pw)):(x<=b?pb:x>w?0:pw+(w-x)/(w-b)*(pb-pw));return{rows,pts}}
+const testOut=i=>{if(i.test===''||i.type==='binary')return'';const s=slab(i);return s.err?'':'→ '+t(s.pts(num(i.test)))+' points'};
+const gt=g=>g.ind.reduce((a,i)=>a+num(i.pB),0);
+const scopeName=()=>S.scope==='Section'&&S.sec?S.sec:S.dept;
+const autoTitle=()=>`${S.period} PIB Policy-${S.year}${scopeName()?' ('+scopeName()+')':''}`;
+/* preview */
+function block(i){let rows;if(i.type==='binary')rows=[[i.okL||'Pass',num(i.pB)],[i.failL||'Fail',0]];else{const s=slab(i);rows=s.err?[['—',s.err]]:s.rows}
+ return`<div class=ib><div class=ih>${esc(i.name||'Untitled indicator')} (${t(num(i.pB))})</div><table><tr><th>Range</th><th>Point</th></tr>${rows.map(r=>`<tr><td>${esc(r[0])}</td><td>${esc(r[1])}</td></tr>`).join('')}</table>${i.note?`<div class=note>${esc(i.note)}</div>`:''}</div>`}
+function groupHTML(g,gi){const st=S.st,P0=pool(),cols=+g.cols||st.cols,staff=raw.seed?'—':g.desigs.reduce((a,d)=>a+(P0[d]||0),0),mn=g.minPoint===''||g.minPoint==null?S.minPoint:g.minPoint;
+ let h=(S.groups.length>1||g.name)?`<h3>${esc(g.name||'Group '+(gi+1))}</h3>`:'';
+ if(st.sDes)h+=`<table><tr><th>Department</th><th>Section</th><th>Designation</th><th>Staff</th></tr><tr><td>${esc(S.dept)}</td><td>${esc(S.scope==='Section'&&S.sec?S.sec:'All sections')}</td><td>${esc(g.desigs.join(', '))||'—'}</td><td>${staff}</td></tr></table>`;
+ [['KPI','KPI indicators'],['Project','Project indicators']].forEach(([s,l])=>{const L=g.ind.filter(i=>i.stage===s);if(L.length)h+=`<h4>${l}</h4><div class=grid style="grid-template-columns:repeat(${cols},minmax(0,1fr))">${L.map(block).join('')}</div>`});
+ if(!g.ind.length)h+='<div class=note>No indicators added.</div>';
+ return h+`<div class=tot>Total credit points: ${t(gt(g))} · Minimum to qualify: ${t(num(mn))}</div>`}
+function checks(){const o=[];if(!S.dept)o.push('Choose a department (Policy tab).');if(S.scope==='Section'&&!S.sec)o.push('Section policy: choose a section, or switch to Department.');
+ S.groups.forEach((g,n)=>{const L='Group '+(n+1);if(!g.desigs.length)o.push(L+': no designation selected');if(!g.ind.length)o.push(L+': no indicators');else{const T=gt(g);if(T!==100)o.push(`${L}: total is ${t(T)} points (not 100)`);g.ind.forEach(i=>{if(!i.name)o.push(L+': an indicator has no name');if(i.type!=='binary'){const s=slab(i);if(s.err)o.push(`${L}: ${i.name||'indicator'} — ${s.err}`)}})}});return o}
+function preview(){const st=S.st;let h='';
+ if(st.hdr)h+=`<div class=ph><span>${esc(st.co)}</span><span>${esc(S.docNo)}</span></div>`;
+ h+=`<h2>${esc(S.title||autoTitle())}</h2><div class=pt>${S.effective?'Effective from '+esc(S.effective):''}</div>`+S.groups.map(groupHTML).join('');
+ if(st.sDebit)h+='<h3>Debit point</h3><table><tr><th>Indicator</th><th>Deduction</th></tr>'+S.debit.map(d=>`<tr><td>${esc(d.n)}</td><td>${esc(d.d)}</td></tr>`).join('')+'</table>';
+ if(st.sRules)h+=`<ul style="margin-top:8px"><li>Debit points apply on ${t(num(S.seniorPct))}% of credit points for senior designations and on ${t(num(S.otherPct))}% for all others. If 100% is deducted, no incentive is payable.</li><li>Attendance must be at least ${t(num(S.attDays))} days per ${S.period==='Weekly'?'week':'month'}; incentive is paid for the days present.</li><li>Incentive: total amount ÷ 100 = value per point; points earned × value per point = final incentive.</li></ul>`;
+ if(S.extra.trim())h+=`<h3>Extra earning</h3><div class=pre>${esc(S.extra)}</div>`;
+ if(S.remarks.trim())h+=`<h3>Remarks</h3><div class=pre>${esc(S.remarks)}</div>`;
+ if(st.sSign)h+=`<div class=sg>${S.sign.split('\n').filter(x=>x.trim()).map(l=>{const[a,b]=l.split('|');return`<div><b>${esc((a||'').trim())}</b><br>${esc((b||'').trim())}</div>`}).join('')}</div>`;
+ if(st.ftr)h+=`<div class=ft><span>Prepared by ${esc(S.prep)}</span><span>${S.updated?'Last updated: '+esc(S.updated):''}</span></div>`;
+ const p=document.getElementById('paper');p.className='b-'+st.bd+(st.zebra?' zb':'');
+ Object.entries({'--fs':st.fs+'pt','--tfs':st.tfs+'pt','--pad':st.pad+'px','--acc2':st.acc,'--rw':st.rw+'%','--tw':st.tw+'%'}).forEach(([k,v])=>p.style.setProperty(k,v));p.style.fontFamily=FAM[st.fam];
+ document.getElementById('pin').innerHTML=h;document.getElementById('wm').textContent=st.wm;
+ document.getElementById('pgst').textContent=`@page{size:${st.paper.toLowerCase()} ${st.orient};margin:${st.margin}mm;@bottom-center{content:${st.pg?'"Page " counter(page) " of " counter(pages)':'none'};font-size:8pt}}`;
+ sv('pib2_draft',S);layout()}
+function layout(){const st=S.st,[a,b]=PAPER[st.paper],W=st.orient==='landscape'?b:a,H=st.orient==='landscape'?a:b,p=document.getElementById('paper'),pin=document.getElementById('pin'),pb=document.getElementById('pbox');
+ p.style.width=W+'mm';p.style.padding=st.margin+'mm';p.style.minHeight=H+'mm';p.style.height=st.fit?H+'mm':'';
+ p.style.background=st.fit?'#fff':`linear-gradient(#fff calc(100% - 2px),#e8b4c0 0) 0 0/100% ${H}mm repeat-y`;
+ const area=(H-2*st.margin)*96/25.4;let z=1,h,pages;pin.style.transform='none';pin.style.width='100%';pb.style.height='';h=pin.offsetHeight;pages=Math.max(1,Math.ceil(h/area));
+ if(st.fit){z=Math.min(1,area/h);for(let k=0;k<6;k++){pin.style.width=(100/z)+'%';const nz=Math.min(1,.98*area/pin.offsetHeight);if(Math.abs(nz-z)<.002){z=nz;break}z=nz}
+  pin.style.width=(100/z)+'%';h=pin.offsetHeight;if(h*z>area)z*=area/(h*z)*.98;z=Math.max(z,.25);pin.style.width=(100/z)+'%';h=pin.offsetHeight;pin.style.transform=`scale(${z})`;pb.style.height=h*z+'px';pages=1}
+ const sc=document.getElementById('scroll'),pw=W*96/25.4;let s=st.vz?st.vz/100:Math.min(1,(sc.clientWidth-6)/pw);const vz=document.getElementById('vz'),box=document.getElementById('vzbox');
+ vz.style.transform=`scale(${s})`;box.style.width=pw*s+'px';box.style.height=p.offsetHeight*s+'px';
+ const i=document.getElementById('info'),c=document.getElementById('chk'),ck=checks();
+ if(i)i.innerHTML=`${pages} page${pages>1?'s':''}`+(st.fit?` · scaled to ${Math.round(z*100)}%${z<.55?' <span class=warn>(text may be too small)</span>':''}`:'');
+ if(c)c.innerHTML=ck.length?'<span class=warn>Checks:</span><ul>'+ck.map(x=>`<li class=warn>${esc(x)}</li>`).join('')+'</ul>':'<span class=mut>All checks passed.</span>';
+ document.getElementById('stat').textContent=`${S.groups.length} group${S.groups.length>1?'s':''} · ${S.groups.reduce((a,g)=>a+g.ind.length,0)} indicators`}
+function renderBar(){const st=S.st;document.getElementById('bar').innerHTML=`<label class=chk style="margin:0"><input type=checkbox data-p="st.fit" data-b=1 ${st.fit?'checked':''}> Fit whole policy on one page</label><label style="margin:0;display:flex;gap:6px;align-items:center">View <select data-p="st.vz" data-r=1>${[[0,'Auto'],[50,'50%'],[75,'75%'],[100,'100%'],[125,'125%']].map(([v,l])=>`<option value="${v}" ${v===st.vz?'selected':''}>${l}</option>`).join('')}</select></label><span id=info class=mut></span><div id=chk></div>`}
+/* editor */
+const inp=(p,l,v,ty)=>`<label>${l}</label><input data-p="${p}" ${ty==='n'?'type=number step=any':ty==='c'?'type=color':''} value="${esc(v)}">`;
+const sel=(p,l,v,o)=>`<label>${l}</label><select data-p="${p}" data-r=1>${o.map(([a,b])=>`<option value="${esc(a)}" ${String(a)===String(v)?'selected':''}>${esc(b)}</option>`).join('')}</select>`;
+const rng=(p,l,v,mn,mx,sp,u)=>`<label>${l}: <b id="v_${p.replace(/\./g,'_')}">${v}${u||''}</b></label><input type=range data-p="${p}" data-u="${u||''}" min=${mn} max=${mx} step=${sp} value="${v}">`;
+const chkb=(p,l,v)=>`<label class=chk><input type=checkbox data-p="${p}" data-b=1 ${v?'checked':''}> ${l}</label>`;
+function indCard(i,gi,x){const bin=i.type==='binary',s=bin?{}:slab(i),P=`groups.${gi}.ind.${x}.`;
+ return`<div class=card><div class=row><b>${esc(i.name||'New indicator')}</b><span style="flex:1"></span><button class=btn data-a="iup" data-g=${gi} data-i=${x}>↑</button><button class=btn data-a="idn" data-g=${gi} data-i=${x}>↓</button><button class=btn data-a="idup" data-g=${gi} data-i=${x}>Copy</button><button class="btn d" data-a="idel" data-g=${gi} data-i=${x}>Remove</button></div>${inp(P+'name','Indicator name',i.name)}
+ <div class=g2>${sel(P+'type','Scoring type',i.type,[['slab','Range (slab)'],['binary','Pass / Fail']])}${sel(P+'stage','Stage',i.stage,[['KPI','KPI'],['Project','Project']])}</div>
+ ${bin?`<div class=g2>${inp(P+'okL','Pass label',i.okL)}${inp(P+'failL','Fail label',i.failL)}</div>${inp(P+'pB','Points for pass',i.pB,'n')}`:
+ `<div class=g2>${sel(P+'unit','Unit',i.unit,[['%','Percent (%)'],['#','Number']])}${sel(P+'dir','Better when',i.dir,[['hi','Higher is better'],['lo','Lower is better']])}</div>${i.unit==='#'?inp(P+'suf','Unit label (optional, e.g. hr, Tk)',i.suf):''}
+ <div class=g4><div>${inp(P+'best','Best value',i.best,'n')}</div><div>${inp(P+'pB','Best pts',i.pB,'n')}</div><div>${inp(P+'worst','Worst value',i.worst,'n')}</div><div>${inp(P+'pW','Worst pts',i.pW,'n')}</div></div>
+ ${s.err?`<div class=warn>${esc(s.err)}</div>`:`<div class=mut>Formula: ${esc(s.rows[1][1])}</div>`}
+ <label>Test a value</label><div class=row><input style="width:120px" type=number step=any data-p="${P}test" data-tg=${gi} data-ti=${x} value="${esc(i.test)}"><span class=mut id="t${gi}_${x}">${testOut(i)}</span></div>`}
+ ${inp(P+'note','Measurement note (optional)',i.note)}</div>`}
+function groupCard(g,gi){const P0=pool(),used={};S.groups.forEach((q,k)=>{if(k!==gi)q.desigs.forEach(d=>used[d]=k+1)});const names=Object.keys(P0).sort();const G='groups.'+gi+'.';
+ let h=`<div class="card gc"><div class=row><b>Group ${gi+1}</b><input style="flex:1;min-width:120px" data-p="${G}name" placeholder="Group name (optional)" value="${esc(g.name)}"><button class=btn data-a="tog" data-g=${gi}>${g.open?'Collapse':'Expand'}</button></div>`;
+ if(!g.open)return h+`<div class=mut>${g.desigs.length} designations · ${g.ind.length} indicators · ${t(gt(g))} pts</div></div>`;
+ h+=`<label>Designations (${S.dept?esc(scopeName()):'choose department first'})</label><div class=dl>${names.map(n=>`<label class=chk style="margin:2px 0"><input type=checkbox data-gd=${gi} data-dn="${esc(n)}" ${g.desigs.includes(n)?'checked':''} ${used[n]?'disabled':''}> ${esc(n)} <span class=mut>${raw.seed?'':'('+P0[n]+')'}${used[n]?' in Group '+used[n]:''}</span></label>`).join('')||'<div class=mut>No designations. Pick a department in the Policy tab.</div>'}</div>
+ <div class=row><button class=btn data-a="gall" data-g=${gi}>Select all free</button><button class=btn data-a="gnone" data-g=${gi}>Clear</button></div>
+ <div class=g2>${sel(G+'cols','Tables per row',g.cols,[['','Default'],['1','1'],['2','2'],['3','3'],['4','4']])}${inp(G+'minPoint','Min. points (blank = default)',g.minPoint)}</div>`;
+ ['KPI','Project'].forEach(s=>{h+=`<div class=row><b>${s} indicators</b><span style="flex:1"></span><button class="btn p" data-a="add" data-g=${gi} data-s="${s}">+ Add</button></div>`+g.ind.map((i,x)=>i.stage===s?indCard(i,gi,x):'').join('')});
+ return h+`<div class=row><span class=mut>Total: ${t(gt(g))} pts</span><span style="flex:1"></span><button class=btn data-a="gup" data-g=${gi}>↑</button><button class=btn data-a="gdn" data-g=${gi}>↓</button><button class=btn data-a="gdup" data-g=${gi}>Duplicate group</button>${S.groups.length>1?`<button class="btn d" data-a="gdel" data-g=${gi}>Remove</button>`:''}</div></div>`}
+function editor(){const e=document.getElementById('ed'),sc=e.scrollTop,st=S.st;let h='<div class=tabs>'+['Data','Policy','Groups','Style','Rules','Library'].map((n,k)=>`<button class="${k===tab?'on':''}" data-a="tab" data-i="${k}">${n}</button>`).join('')+'</div>';
+ if(tab===0){const colO=['',...raw.cols].map(c=>[c,c||'— none —']);h+=`<div class=mut>${raw.rows.length} rows loaded${raw.seed?' (built-in sample: the first 99 rows of your sheet)':''}.</div>
+ <label>Option 1: paste from Google Sheets (open the sheet, Ctrl+A, Ctrl+C, paste here)</label><textarea id=pt></textarea><div class=row><button class="btn p" data-a="loadpaste">Load pasted data</button><button class=btn data-a="sample">Use built-in sample</button></div>
+ <label>Option 2: upload .xlsx / .csv (Sheets: File → Download)</label><input type=file accept=".xlsx,.xls,.csv,.tsv" data-f=1>${WB&&WB.SheetNames.length>1?`<label>Sheet</label><select data-sheet=1>${WB.SheetNames.map(n=>`<option ${n===WB.cur?'selected':''}>${esc(n)}</option>`).join('')}</select>`:''}
+ <div class=g2>${sel('map.d','Department column',map.d,colO.slice(1))}${sel('map.s','Section column',map.s,colO)}</div>${sel('map.g','Designation column',map.g,colO.slice(1))}
+ <div class=row><b>Extra filters</b><span style="flex:1"></span><button class=btn data-a="fadd">+ Add filter</button></div><div class=mut>Optional, e.g. Employee Level, Category, Floor, Unit. Only matching staff are counted and listed.</div>`+
+ S.flt.map((f,k)=>{const vals=f.col?uniq(raw.rows.map(r=>gv(r,f.col)).filter(Boolean)).sort().slice(0,60):[];return`<div class=card>${sel(`flt.${k}.col`,'Column',f.col,[['','— choose —'],...raw.cols.map(c=>[c,c])])}<div class=row>${vals.map(v=>`<span class="chip ${f.vals.includes(v)?'on':''}" data-a="fv" data-k=${k} data-v="${esc(v)}">${esc(v)}</span>`).join('')}</div><button class="btn d" data-a="fdel" data-k=${k}>Remove filter</button></div>`}).join('')}
+ if(tab===1)h+=inp('title','Policy title (blank = auto)',S.title)+`<div class=mut>Auto: ${esc(autoTitle())}</div><div class=g2>${sel('period','Frequency',S.period,[['Weekly','Weekly'],['Monthly','Monthly']])}${inp('year','Year',S.year)}</div><div class=g2>${inp('docNo','Document no.',S.docNo)}${inp('effective','Effective from',S.effective)}</div><div class=g2>${inp('updated','Last updated',S.updated)}${inp('prep','Prepared by',S.prep)}</div>
+ <div class=dh style="font-weight:600;margin-top:12px">Policy scope</div>${sel('scope','Policy is for',S.scope,[['Department','Whole department'],['Section','One section']])}${sel('dept','Department',S.dept,[['','— choose —'],...depts().map(d=>[d,d])])}${S.scope==='Section'?sel('sec','Section (depends on department)',S.sec,[['','(all sections)'],...secs().map(d=>[d,d])]):''}`;
+ if(tab===2)h+=`<div class=row><b>Designation groups</b><span style="flex:1"></span><button class="btn p" data-a="gadd">+ Add group</button></div><div class=mut>Each group has its own designations and indicators. A designation can belong to one group.</div>`+S.groups.map(groupCard).join('');
+ if(tab===3)h+=`<div class=g2>${sel('st.paper','Paper',st.paper,Object.keys(PAPER).map(k=>[k,k]))}${sel('st.orient','Orientation',st.orient,[['portrait','Portrait'],['landscape','Landscape']])}</div>${rng('st.margin','Page margin',st.margin,4,25,1,' mm')}${chkb('st.fit','Fit whole policy on one page (shrinks automatically)',st.fit)}
+ ${sel('st.fam','Font',st.fam,['Arial','Times New Roman','Segoe UI / Calibri','Verdana','Courier New'].map((n,k)=>[k,n]))}${rng('st.fs','Body font size',st.fs,7,14,.5,' pt')}${rng('st.tfs','Table font size',st.tfs,6,13,.5,' pt')}${rng('st.pad','Cell padding',st.pad,0,8,1,' px')}
+ ${sel('st.cols','Tables per row (default)',st.cols,[1,2,3,4].map(n=>[n,n]))}${rng('st.tw','Table area width',st.tw,50,100,5,'%')}${rng('st.rw','Range column width',st.rw,30,80,2,'%')}
+ <div class=g2><div>${inp('st.acc','Accent colour',st.acc,'c')}</div><div>${sel('st.bd','Borders',st.bd,[['solid','Solid'],['light','Light'],['h','Horizontal lines'],['none','None']])}</div></div>${chkb('st.zebra','Striped rows',st.zebra)}
+ <div class=dh style="font-weight:600;margin-top:10px">Show</div>${chkb('st.hdr','Header (company, doc no.)',st.hdr)}${chkb('st.ftr','Footer (prepared by, date)',st.ftr)}${chkb('st.pg','Page numbers (print)',st.pg)}${chkb('st.sDes','Designation table',st.sDes)}${chkb('st.sDebit','Debit table',st.sDebit)}${chkb('st.sRules','Rules',st.sRules)}${chkb('st.sSign','Signatures',st.sSign)}${inp('st.co','Company name',st.co)}${inp('st.wm','Watermark (e.g. DRAFT)',st.wm)}`;
+ if(tab===4)h+=`<div class=g2>${inp('minPoint','Default minimum points',S.minPoint,'n')}${inp('attDays','Minimum attendance days',S.attDays,'n')}</div><div class=g2>${inp('seniorPct','Debit applies on % (senior)',S.seniorPct,'n')}${inp('otherPct','Debit applies on % (others)',S.otherPct,'n')}</div><div class=row><b>Debit items</b><span style="flex:1"></span><button class="btn p" data-a="adddebit">+ Add</button></div>${S.debit.map((d,x)=>`<div style="display:grid;grid-template-columns:1fr 1fr auto;gap:6px;align-items:end">${inp('debit.'+x+'.n','Item',d.n)}${inp('debit.'+x+'.d','Deduction',d.d)}<button class="btn d" data-a="deldebit" data-i="${x}">×</button></div>`).join('')}<label>Extra earning</label><textarea data-p="extra">${esc(S.extra)}</textarea><label>Remarks (one per line)</label><textarea data-p="remarks">${esc(S.remarks)}</textarea><label>Signatories (Name | Title per line)</label><textarea data-p="sign">${esc(S.sign)}</textarea>`;
+ if(tab===5){const L=ld('pib2_saved')||[];h+=`<div class=row><button class="btn p" data-a="save">Save this policy</button><button class=btn data-a="new">New blank</button></div><div class=mut>Saved in this browser. Use Export to back up or move to another device.</div>`+L.map(p=>`<div class=card><b>${esc(p.title||(p.period+' PIB Policy-'+p.year))}</b><div class=mut>${p.groups.length} groups${p.id===S.id?' · open now':''}</div><div class=row><button class=btn data-a="load" data-id="${p.id}">Edit</button><button class="btn d" data-a="rm" data-id="${p.id}">Delete</button></div></div>`).join('')+`<label>Backup / transfer (JSON)</label><textarea id=jx></textarea><div class=row><button class=btn data-a="exp">Export all</button><button class=btn data-a="imp">Import</button></div>`}
+ e.innerHTML=h;e.scrollTop=sc;renderBar()}
+function setP(p,v){const a=p.split('.');let o=a[0]==='map'?map:S;if(a[0]==='map')a.shift();while(a.length>1)o=o[a.shift()];const k=a[0];if(typeof o[k]==='number'&&v!==''&&!isNaN(parseFloat(v)))v=parseFloat(v);o[k]=v}
+const redo=()=>{editor();preview()};
+document.addEventListener('input',e=>{const el=e.target,d=el.dataset;if(!d.p||d.r||el.type==='checkbox'||el.type==='file')return;setP(d.p,el.value);
+ const sp=document.getElementById('v_'+d.p.replace(/\./g,'_'));if(sp)sp.textContent=el.value+(d.u||'');
+ if(d.tg!==undefined)document.getElementById(`t${d.tg}_${d.ti}`).textContent=testOut(S.groups[d.tg].ind[d.ti]);preview()});
+document.addEventListener('change',e=>{const el=e.target,d=el.dataset;
+ if(d.f){const f=el.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{WB=XLSX.read(r.result,{type:'array'});WB.cur=WB.SheetNames[0];setData(fromTable(XLSX.utils.sheet_to_json(WB.Sheets[WB.cur],{header:1,raw:false,defval:''})));redo()}catch(x){alert('Could not read that file.')}};r.readAsArrayBuffer(f);return}
+ if(d.sheet){WB.cur=el.value;setData(fromTable(XLSX.utils.sheet_to_json(WB.Sheets[WB.cur],{header:1,raw:false,defval:''})));redo();return}
+ if(d.gd!==undefined){const g=S.groups[+d.gd];g.desigs=el.checked?[...g.desigs,d.dn]:g.desigs.filter(x=>x!==d.dn);redo();return}
+ if(!d.p)return;if(d.b){setP(d.p,el.checked);redo();return}
+ if(d.r){setP(d.p,el.value);if(d.p==='dept')S.sec='';if(/^(scope|dept|sec)$/.test(d.p))prune();if(/^map\./.test(d.p)){S.flt=[];S.dept='';S.sec='';prune();sv('pib2_map',map)}
+  if(/^flt\.\d+\.col$/.test(d.p)){S.flt[+d.p.split('.')[1]].vals=[];prune()}redo()}});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a,i=+b.dataset.i,gi=+b.dataset.g,G=S.groups[gi],mv=(A,k,n)=>{if(k+n>=0&&k+n<A.length)[A[k],A[k+n]]=[A[k+n],A[k]]};
+ if(a==='tab')tab=i;else if(a==='sample')setData(seed());
+ else if(a==='loadpaste'){const tx=document.getElementById('pt').value;if(tx.trim()){const T=parse(tx);if(T.length>1)setData(fromTable(T));else alert('Paste the header row and data rows.')}}
+ else if(a==='fadd')S.flt.push({col:'',vals:[]});else if(a==='fdel'){S.flt.splice(+b.dataset.k,1);prune()}
+ else if(a==='fv'){const f=S.flt[+b.dataset.k],v=b.dataset.v;f.vals=f.vals.includes(v)?f.vals.filter(x=>x!==v):[...f.vals,v];prune()}
+ else if(a==='gadd')S.groups.push(newGroup());else if(a==='gdel')S.groups.splice(gi,1);else if(a==='tog')G.open=!G.open;
+ else if(a==='gdup'){const c=JSON.parse(JSON.stringify(G));c.id=newGroup().id;c.desigs=[];c.name=G.name?G.name+' (copy)':'';S.groups.splice(gi+1,0,c)}
+ else if(a==='gup')mv(S.groups,gi,-1);else if(a==='gdn')mv(S.groups,gi,1);
+ else if(a==='gall'){const u=new Set(S.groups.flatMap((q,k)=>k===gi?[]:q.desigs));G.desigs=Object.keys(pool()).filter(d=>!u.has(d))}else if(a==='gnone')G.desigs=[];
+ else if(a==='add')G.ind.push(newInd(b.dataset.s));else if(a==='idel')G.ind.splice(i,1);else if(a==='idup')G.ind.splice(i+1,0,JSON.parse(JSON.stringify(G.ind[i])));else if(a==='iup')mv(G.ind,i,-1);else if(a==='idn')mv(G.ind,i,1);
+ else if(a==='adddebit')S.debit.push({n:'',d:''});else if(a==='deldebit')S.debit.splice(i,1);
+ else if(a==='save'){const L=ld('pib2_saved')||[],x=L.findIndex(p=>p.id===S.id);S.title=S.title||autoTitle();const c=JSON.parse(JSON.stringify(S));x<0?L.push(c):L[x]=c;sv('pib2_saved',L)}
+ else if(a==='new'){S=blank();tab=1}else if(a==='load'){const p=(ld('pib2_saved')||[]).find(p=>p.id===b.dataset.id);if(p){S=fromSaved(JSON.parse(JSON.stringify(p)));tab=1}}
+ else if(a==='rm')sv('pib2_saved',(ld('pib2_saved')||[]).filter(p=>p.id!==b.dataset.id));
+ else if(a==='exp'){const j=JSON.stringify(ld('pib2_saved')||[],null,1);editor();document.getElementById('jx').value=j;return}
+ else if(a==='imp'){try{let v=JSON.parse(document.getElementById('jx').value);v=Array.isArray(v)?v:[v];const L=ld('pib2_saved')||[];v.forEach(p=>{if(p&&p.groups){const x=L.findIndex(q=>q.id===p.id);x<0?L.push(p):L[x]=p}});sv('pib2_saved',L)}catch(x){alert('That is not valid policy JSON.')}}
+ redo()});
+window.addEventListener('resize',()=>layout());
+editor();preview();
+</script></body></html>
